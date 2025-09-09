@@ -1,3 +1,38 @@
+/** ======= Param helpers (safe) ======= */
+const _SECRET_KEYS_ = [
+  'ZAPSIGN_API_KEY','OPENAI_API_KEY','BEARER','PASSWORD','SECRET','API_KEY','TOKEN'
+];
+
+function getParam(key, def) {
+  try {
+    const v = PropertiesService.getScriptProperties().getProperty(key);
+    return (v !== null && v !== undefined && v !== '') ? v : def;
+  } catch (e) {
+    return def;
+  }
+}
+
+function maskVal(key, val) {
+  if (val == null) return val;
+  const s = String(val);
+  if (_SECRET_KEYS_.some(k => key.toUpperCase().includes(k))) {
+    if (s.length <= 8) return '****';
+    return s.slice(0,2) + '****' + s.slice(-2);
+  }
+  return s;
+}
+
+function logParams(obj, title = '🔧 Params (masked)') {
+  try {
+    const safe = Object.fromEntries(
+      Object.entries(obj || {}).map(([k,v]) => [k, maskVal(k, v)])
+    );
+    Logger.log('%s: %s', title, JSON.stringify(safe));
+  } catch (e) {
+    Logger.log('logParams error: %s', e);
+  }
+}
+
 /**
  * Disparador instalable: Detecta cambios en la hoja HR_verified
  * (usa tipo de evento: Al cambiar)
